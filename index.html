@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meal Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #FAF8F4;
+    --warm-white: #FFFEF9;
+    --ink: #1C1B18;
+    --ink-muted: #6B6860;
+    --ink-faint: #B5B3AC;
+    --border: #E8E4DA;
+    --border-strong: #C8C4BA;
+    --sage: #4A7C59;
+    --sage-light: #EAF2EC;
+    --sage-mid: #7FAF8B;
+    --amber: #C17D3C;
+    --amber-light: #FDF3E6;
+    --coral: #C0513E;
+    --coral-light: #FCECEA;
+    --slate: #3D5A73;
+    --slate-light: #EDF2F7;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--ink); min-height: 100vh; }
+
+  /* NAV */
+  nav { background: var(--warm-white); border-bottom: 1px solid var(--border); padding: 0 2rem; display: flex; align-items: center; gap: 0; position: sticky; top: 0; z-index: 100; }
+  .nav-brand { font-family: 'Playfair Display', serif; font-size: 1.25rem; font-weight: 600; color: var(--ink); padding: 1rem 1.5rem 1rem 0; border-right: 1px solid var(--border); margin-right: 1rem; white-space: nowrap; }
+  .nav-tabs { display: flex; gap: 0; }
+  .nav-tab { font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 400; color: var(--ink-muted); padding: 1.1rem 1.1rem; border-bottom: 2px solid transparent; cursor: pointer; transition: color 0.15s, border-color 0.15s; white-space: nowrap; background: none; border-top: none; border-left: none; border-right: none; }
+  .nav-tab:hover { color: var(--ink); }
+  .nav-tab.active { color: var(--sage); border-bottom-color: var(--sage); font-weight: 500; }
+
+  /* VIEWS */
+  .view { display: none; padding: 2rem; max-width: 1100px; margin: 0 auto; }
+  .view.active { display: block; }
+
+  /* SECTION HEADERS */
+  .section-header { margin-bottom: 1.5rem; }
+  .section-title { font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 500; color: var(--ink); margin-bottom: 0.25rem; }
+  .section-sub { font-size: 0.875rem; color: var(--ink-muted); }
+
+  /* CARDS */
+  .card { background: var(--warm-white); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
+
+  /* BADGE */
+  .badge { display: inline-block; font-size: 0.7rem; font-weight: 500; padding: 2px 8px; border-radius: 20px; }
+  .badge-sage { background: var(--sage-light); color: var(--sage); }
+  .badge-amber { background: var(--amber-light); color: var(--amber); }
+  .badge-coral { background: var(--coral-light); color: var(--coral); }
+  .badge-slate { background: var(--slate-light); color: var(--slate); }
+
+  /* BUTTONS */
+  .btn { font-family: 'DM Sans', sans-serif; font-size: 0.825rem; font-weight: 500; padding: 0.5rem 1rem; border-radius: var(--radius-sm); cursor: pointer; transition: all 0.15s; border: 1px solid var(--border-strong); background: var(--warm-white); color: var(--ink); }
+  .btn:hover { background: var(--cream); }
+  .btn-sage { background: var(--sage); color: white; border-color: var(--sage); }
+  .btn-sage:hover { background: #3d6a4a; border-color: #3d6a4a; }
+  .btn-sm { font-size: 0.75rem; padding: 0.3rem 0.7rem; }
+  .btn-ghost { border-color: transparent; background: transparent; color: var(--ink-muted); }
+  .btn-ghost:hover { background: var(--cream); color: var(--ink); border-color: var(--border); }
+
+  /* ── PANTRY VIEW ── */
+  .pantry-controls { display: flex; gap: 1rem; margin-bottom: 1.5rem; align-items: center; flex-wrap: wrap; }
+  .pantry-controls input, .pantry-controls select { font-family: 'DM Sans', sans-serif; font-size: 0.875rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--warm-white); color: var(--ink); }
+  .pantry-controls input { flex: 1; min-width: 200px; }
+  .pantry-table-wrap { overflow-x: auto; }
+  table.pantry-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .pantry-table th { text-align: left; font-weight: 500; color: var(--ink-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); }
+  .pantry-table td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .pantry-table tr:last-child td { border-bottom: none; }
+  .pantry-table tr:hover td { background: var(--cream); }
+  .stock-select { font-family: 'DM Sans', sans-serif; font-size: 0.8rem; padding: 3px 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--warm-white); color: var(--ink); cursor: pointer; }
+  .stock-full { color: var(--sage); font-weight: 500; }
+  .stock-low { color: var(--amber); font-weight: 500; }
+  .stock-out { color: var(--coral); font-weight: 500; }
+  .shop-tag { font-size: 0.72rem; color: var(--ink-muted); background: var(--cream); border: 1px solid var(--border); border-radius: 20px; padding: 1px 7px; }
+
+  /* ── RECIPES VIEW ── */
+  .recipe-controls { display: flex; gap: 1rem; margin-bottom: 1.5rem; align-items: center; flex-wrap: wrap; }
+  .recipe-controls input, .recipe-controls select { font-family: 'DM Sans', sans-serif; font-size: 0.875rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--warm-white); color: var(--ink); }
+  .recipe-controls input { flex: 1; min-width: 200px; }
+  .recipe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+  .recipe-card { background: var(--warm-white); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.1rem; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; display: flex; flex-direction: column; gap: 0.5rem; }
+  .recipe-card:hover { border-color: var(--sage-mid); }
+  .recipe-card-name { font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 500; line-height: 1.3; }
+  .recipe-card-meta { font-size: 0.78rem; color: var(--ink-muted); display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .recipe-card-footer { margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
+  .recipe-card.stub { opacity: 0.55; }
+  .recipe-card.stub .recipe-card-name { font-style: italic; }
+
+  /* RECIPE DETAIL PANEL */
+  .panel-overlay { display: none; position: fixed; inset: 0; background: rgba(28,27,24,0.45); z-index: 200; }
+  .panel-overlay.open { display: flex; align-items: flex-start; justify-content: flex-end; }
+  .detail-panel { background: var(--warm-white); width: 420px; max-width: 95vw; height: 100vh; overflow-y: auto; padding: 2rem; box-shadow: -4px 0 24px rgba(0,0,0,0.08); }
+  .panel-close { float: right; background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--ink-muted); margin-left: 1rem; }
+  .panel-close:hover { color: var(--ink); }
+  .panel-recipe-title { font-family: 'Playfair Display', serif; font-size: 1.4rem; font-weight: 500; margin-bottom: 0.5rem; clear: both; }
+  .panel-meta { font-size: 0.82rem; color: var(--ink-muted); margin-bottom: 1.25rem; display: flex; gap: 1rem; }
+  .ing-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 1.25rem; }
+  .ing-table th { text-align: left; font-weight: 500; color: var(--ink-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--border); }
+  .ing-table td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--border); }
+  .ing-table tr:last-child td { border-bottom: none; }
+  .method-list { font-size: 0.875rem; color: var(--ink); line-height: 1.7; }
+  .method-list li { margin-bottom: 0.4rem; }
+  .panel-section-label { font-size: 0.72rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin-bottom: 0.6rem; margin-top: 1.25rem; }
+  .add-to-planner-row { margin-top: 1.5rem; background: var(--cream); border-radius: var(--radius-sm); padding: 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+  .add-to-planner-row select { font-family: 'DM Sans', sans-serif; font-size: 0.82rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--warm-white); color: var(--ink); }
+  .add-selects { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+
+  /* ── PLANNER VIEW ── */
+  .planner-grid { display: grid; grid-template-columns: 80px repeat(7, 1fr); gap: 6px; margin-bottom: 1.5rem; }
+  .planner-day-header { text-align: center; font-size: 0.78rem; font-weight: 500; color: var(--ink-muted); padding: 0.5rem 0.25rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .planner-meal-label { font-size: 0.75rem; font-weight: 500; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; }
+  .planner-cell { background: var(--warm-white); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.5rem; min-height: 72px; position: relative; font-size: 0.78rem; transition: border-color 0.15s; }
+  .planner-cell:hover { border-color: var(--sage-mid); }
+  .planner-cell-recipe { font-family: 'Playfair Display', serif; font-size: 0.85rem; line-height: 1.3; margin-bottom: 0.35rem; }
+  .planner-cell-portions { font-size: 0.7rem; color: var(--ink-muted); }
+  .planner-cell-remove { position: absolute; top: 4px; right: 5px; background: none; border: none; font-size: 0.75rem; color: var(--ink-faint); cursor: pointer; padding: 2px; line-height: 1; }
+  .planner-cell-remove:hover { color: var(--coral); }
+  .planner-cell-add { color: var(--ink-faint); font-size: 0.75rem; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: color 0.15s; width: 100%; height: 100%; min-height: 60px; background: none; border: none; justify-content: center; }
+  .planner-cell-add:hover { color: var(--sage); }
+  .planner-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .portions-input { width: 48px; font-family: 'DM Sans', sans-serif; font-size: 0.75rem; padding: 2px 4px; border: 1px solid var(--border-strong); border-radius: 4px; text-align: center; }
+
+  /* ── SHOPPING LIST VIEW ── */
+  .shop-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem; }
+  .shop-summary-card { background: var(--warm-white); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.85rem 1rem; }
+  .shop-summary-name { font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); margin-bottom: 0.25rem; }
+  .shop-summary-count { font-family: 'Playfair Display', serif; font-size: 1.4rem; }
+  .shop-block { margin-bottom: 1.5rem; }
+  .shop-block-header { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0; border-bottom: 2px solid var(--ink); margin-bottom: 0.75rem; }
+  .shop-block-name { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 500; }
+  .shop-block-total { font-size: 0.85rem; color: var(--ink-muted); }
+  .shop-item { display: grid; grid-template-columns: 1fr auto auto; gap: 0.75rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.875rem; }
+  .shop-item:last-child { border-bottom: none; }
+  .shop-item-name { color: var(--ink); }
+  .shop-item-qty { color: var(--ink-muted); font-size: 0.8rem; text-align: right; }
+  .shop-item-price { color: var(--ink); font-weight: 500; min-width: 55px; text-align: right; }
+  .shop-item-instock { color: var(--sage); font-size: 0.75rem; }
+  .shop-options { display: flex; gap: 0.75rem; margin-bottom: 1.25rem; align-items: center; flex-wrap: wrap; }
+  .shop-options label { font-size: 0.85rem; display: flex; align-items: center; gap: 0.35rem; cursor: pointer; color: var(--ink-muted); }
+  .shop-options input[type=checkbox] { accent-color: var(--sage); }
+  .no-plan-msg { text-align: center; padding: 3rem; color: var(--ink-muted); font-size: 0.9rem; }
+
+  /* MODAL for adding recipe to planner */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(28,27,24,0.5); z-index: 300; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal-box { background: var(--warm-white); border-radius: var(--radius); padding: 1.5rem; width: 360px; max-width: 95vw; }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; margin-bottom: 1rem; }
+  .modal-field { margin-bottom: 0.85rem; }
+  .modal-field label { font-size: 0.8rem; font-weight: 500; color: var(--ink-muted); display: block; margin-bottom: 0.3rem; }
+  .modal-field select, .modal-field input { width: 100%; font-family: 'DM Sans', sans-serif; font-size: 0.875rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--warm-white); color: var(--ink); }
+  .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.25rem; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--ink); color: white; font-size: 0.825rem; padding: 0.6rem 1.25rem; border-radius: 20px; z-index: 999; opacity: 0; transition: opacity 0.2s, transform 0.2s; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  hr.section-divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+  .tag-row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--ink-muted); }
+  .empty-state p { font-size: 0.875rem; }
+  .stub-notice { font-size: 0.75rem; color: var(--ink-muted); font-style: italic; margin-top: 0.25rem; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">Meal Planner</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showView('pantry')">Pantry</button>
+    <button class="nav-tab" onclick="showView('recipes')">Recipes</button>
+    <button class="nav-tab" onclick="showView('planner')">Weekly Plan</button>
+    <button class="nav-tab" onclick="showView('shopping')">Shopping List</button>
+  </div>
+</nav>
+
+<!-- ══════════════════ PANTRY ══════════════════ -->
+<div id="view-pantry" class="view active">
+  <div class="section-header">
+    <div class="section-title">Pantry</div>
+    <div class="section-sub">Manage what you currently have in stock. Stock level is used to filter your shopping list.</div>
+  </div>
+  <div class="pantry-controls">
+    <input type="text" id="pantry-search" placeholder="Search ingredients…" oninput="renderPantry()">
+    <select id="pantry-cat" onchange="renderPantry()">
+      <option value="">All categories</option>
+    </select>
+    <select id="pantry-stock-filter" onchange="renderPantry()">
+      <option value="">All stock levels</option>
+      <option value="full">Full</option>
+      <option value="low">Low</option>
+      <option value="out">Out of stock</option>
+    </select>
+  </div>
+  <div class="card">
+    <div class="pantry-table-wrap">
+      <table class="pantry-table">
+        <thead>
+          <tr>
+            <th>Ingredient</th>
+            <th>Category</th>
+            <th>Shop</th>
+            <th>Price</th>
+            <th>Stock</th>
+          </tr>
+        </thead>
+        <tbody id="pantry-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ RECIPES ══════════════════ -->
+<div id="view-recipes" class="view">
+  <div class="section-header">
+    <div class="section-title">Recipe Bank</div>
+    <div class="section-sub">Browse all recipes. Click a recipe to view details and add it to your weekly plan.</div>
+  </div>
+  <div class="recipe-controls">
+    <input type="text" id="recipe-search" placeholder="Search recipes…" oninput="renderRecipes()">
+    <select id="recipe-cat-filter" onchange="renderRecipes()">
+      <option value="">All categories</option>
+      <option value="Breakfast">Breakfast</option>
+      <option value="Lunch">Lunch</option>
+      <option value="Dinner">Dinner</option>
+      <option value="Snacks">Snacks</option>
+      <option value="Sauces & Dips">Sauces & Dips</option>
+    </select>
+  </div>
+  <div id="recipe-grid" class="recipe-grid"></div>
+</div>
+
+<!-- Detail panel -->
+<div class="panel-overlay" id="detail-overlay" onclick="closePanel(event)">
+  <div class="detail-panel" id="detail-panel">
+    <button class="panel-close" onclick="closePanelDirect()">✕</button>
+    <div id="panel-content"></div>
+  </div>
+</div>
+
+<!-- ══════════════════ WEEKLY PLANNER ══════════════════ -->
+<div id="view-planner" class="view">
+  <div class="section-header">
+    <div class="section-title">Weekly Plan</div>
+    <div class="section-sub">Click any cell to add a recipe. Adjust portions with the number field.</div>
+  </div>
+  <div class="planner-actions">
+    <button class="btn btn-sage" onclick="goToShopping()">Generate Shopping List →</button>
+    <button class="btn" onclick="clearPlanner()">Clear Week</button>
+  </div>
+  <div class="planner-grid" id="planner-grid"></div>
+</div>
+
+<!-- Add-to-planner modal -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-recipe-name"></div>
+    <div class="modal-field">
+      <label>Day</label>
+      <select id="modal-day">
+        <option value="0">Monday</option><option value="1">Tuesday</option>
+        <option value="2">Wednesday</option><option value="3">Thursday</option>
+        <option value="4">Friday</option><option value="5">Saturday</option>
+        <option value="6">Sunday</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label>Meal</label>
+      <select id="modal-meal">
+        <option value="breakfast">Breakfast</option>
+        <option value="lunch">Lunch</option>
+        <option value="dinner">Dinner</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label>Portions</label>
+      <input type="number" id="modal-portions" min="1" max="20" value="2">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-sage" onclick="confirmAddToPlanner()">Add to plan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ SHOPPING LIST ══════════════════ -->
+<div id="view-shopping" class="view">
+  <div class="section-header">
+    <div class="section-title">Shopping List</div>
+    <div class="section-sub">Based on your weekly plan, grouped by shop.</div>
+  </div>
+  <div class="shop-options">
+    <label><input type="checkbox" id="hide-instock" onchange="renderShopping()"> Hide items already in stock (Full)</label>
+    <label><input type="checkbox" id="hide-low" onchange="renderShopping()"> Include low stock items</label>
+  </div>
+  <div id="shopping-content"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════════════
+
+const INGREDIENTS = [
+  {id:1,name:"Flour",shop:"Lidl",price:null,category:"Pantry Staples",stock:"out"},
+  {id:2,name:"Sugar",shop:"Lidl",price:null,category:"Pantry Staples",stock:"out"},
+  {id:3,name:"Tinned tomatoes",shop:"Lidl",price:null,category:"Pantry Staples",stock:"out"},
+  {id:4,name:"Chickpeas",shop:"Coop",price:null,category:"Pantry Staples",stock:"out"},
+  {id:5,name:"Black beans",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:6,name:"Kidney beans",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:7,name:"Canned sweetcorn",shop:"Lidl",price:null,category:"Pantry Staples",stock:"out"},
+  {id:8,name:"Tofu",shop:"Lidl",price:null,category:"Meat Alts",stock:"out"},
+  {id:9,name:"Tempeh",shop:"Migros",price:null,category:"Meat Alts",stock:"out"},
+  {id:10,name:"Carrot lox",shop:"Coop",price:null,category:"Meat Alts",stock:"out"},
+  {id:11,name:"White beans",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:12,name:"Cannelini beans",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:13,name:"Spaghetti",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:14,name:"Rigatoni",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:15,name:"Lasagne sheets",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:16,name:"Orzo",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:17,name:"Arborio rice",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:18,name:"Plain rice",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:19,name:"Red lentils",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:20,name:"Green lentils",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:21,name:"Black lentils",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:22,name:"Quinoa",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:23,name:"Cous cous",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:24,name:"Marmite",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:25,name:"English mustard",shop:"Migros",price:null,category:"Sauces",stock:"out"},
+  {id:26,name:"Senf",shop:"Migros",price:null,category:"Sauces",stock:"out"},
+  {id:27,name:"Frozen peas",shop:"Migros",price:null,category:"Frozen Fruit & Veg",stock:"out"},
+  {id:28,name:"Ramen noodles",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:29,name:"Mie noodle",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:30,name:"Soba noodles",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:31,name:"Polenta",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:32,name:"Pasta flour",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:33,name:"Tomato paste",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:34,name:"Mayonnaise",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:35,name:"Eggs",shop:"Bakery",price:null,category:"Dairy",stock:"out"},
+  {id:36,name:"Bread",shop:"Bakery",price:null,category:"Pantry Staples",stock:"out"},
+  {id:37,name:"Arrabiata sauce",shop:"Coop",price:null,category:"Pantry Staples",stock:"out"},
+  {id:38,name:"Puff pastry",shop:"Lidl",price:null,category:"Pantry Staples",stock:"out"},
+  {id:39,name:"Silken tofu",shop:"Migros",price:null,category:"Meat Alts",stock:"out"},
+  {id:40,name:"Gyoza",shop:"Thai Haus",price:null,category:"Frozen",stock:"out"},
+  {id:41,name:"Frozen berries",shop:"Migros",price:null,category:"Frozen Fruit & Veg",stock:"out"},
+  {id:42,name:"Breadcrumbs",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:43,name:"Nori sheets",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:44,name:"Rice paper",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:45,name:"Crackers",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:46,name:"V. cottage cheese",shop:"Migros",price:null,category:"Dairy",stock:"out"},
+  {id:47,name:"Oat milk",shop:"Migros",price:null,category:"Dairy",stock:"out"},
+  {id:48,name:"Cooking cream",shop:"Migros",price:null,category:"Dairy",stock:"out"},
+  {id:49,name:"Butter",shop:"Migros",price:null,category:"Dairy",stock:"out"},
+  {id:50,name:"Margarine",shop:"Migros",price:null,category:"Dairy",stock:"out"},
+  {id:51,name:"Soy yoghurt",shop:"Migros",price:null,category:"Dairy",stock:"out"},
+  {id:52,name:"Soy sauce",shop:"Migros",price:null,category:"Sauces",stock:"out"},
+  {id:53,name:"Sriracha",shop:"Migros",price:null,category:"Sauces",stock:"out"},
+  {id:54,name:"Hoisin sauce",shop:"Migros",price:null,category:"Sauces",stock:"out"},
+  {id:55,name:"Tabasco",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:56,name:"Brown sauce",shop:"Migros",price:null,category:"Sauces",stock:"out"},
+  {id:57,name:"Olive oil",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:58,name:"Malt vinegar",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:59,name:"Red wine vinegar",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:60,name:"White wine vinegar",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:61,name:"Apple cider vinegar",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:62,name:"Rice vinegar",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:63,name:"Tomatoes",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:64,name:"Cucumber",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:65,name:"Red pepper",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:66,name:"Chilli",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:67,name:"Aubergine",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:68,name:"Carrot",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:69,name:"Courgette",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:70,name:"Leek",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:71,name:"Red onion",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:72,name:"White onion",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:73,name:"Spring onion",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:74,name:"Radish",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:75,name:"Salad bag",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:76,name:"Iceberg lettuce",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:77,name:"Butternut squash",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:78,name:"Sweet potato",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:79,name:"Lime",shop:"Migros",price:null,category:"Fresh Fruit",stock:"out"},
+  {id:80,name:"Lemon",shop:"Migros",price:null,category:"Fresh Fruit",stock:"out"},
+  {id:81,name:"Mango",shop:"Migros",price:null,category:"Fresh Fruit",stock:"out"},
+  {id:82,name:"Ginger",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:83,name:"Garlic",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:84,name:"Chestnut mushroom",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:85,name:"White mushroom",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:86,name:"Shiitake mushroom",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:87,name:"Cauliflower",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:88,name:"Broccoli",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:89,name:"Fennel",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:90,name:"Spinach",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:91,name:"Kale",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:92,name:"Baked potato",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:93,name:"New potato",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:94,name:"Coconut milk",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:95,name:"Peanut butter",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:96,name:"Sushi rice",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:97,name:"Ketchup",shop:"Migros",price:null,category:"Sauces",stock:"out"},
+  {id:98,name:"Capers",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:99,name:"Black olives",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:100,name:"Kalamata olives",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:101,name:"Green olives",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:102,name:"Agave",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:103,name:"Bouillon",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:104,name:"Asparagus",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:105,name:"Red cabbage",shop:"Migros",price:null,category:"Fresh Vegetables",stock:"out"},
+  {id:106,name:"Avocado",shop:"Migros",price:null,category:"Fresh Fruit",stock:"out"},
+  {id:107,name:"Cooking wine white",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:108,name:"Cooking wine red",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:109,name:"Watermelon",shop:"Migros",price:null,category:"Fresh Fruit",stock:"out"},
+  {id:110,name:"Canteloupe",shop:"Migros",price:null,category:"Fresh Fruit",stock:"out"},
+  {id:111,name:"Pineapple",shop:"Migros",price:null,category:"Fresh Fruit",stock:"out"},
+  {id:112,name:"Salt",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:113,name:"Pepper",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:114,name:"Cereal",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:115,name:"Oregano",shop:"Migros",price:null,category:"Herbs",stock:"out"},
+  {id:116,name:"Coriander",shop:"Migros",price:null,category:"Herbs",stock:"out"},
+  {id:117,name:"Cumin",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:118,name:"Five spice",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:119,name:"Garam masala",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:120,name:"Curry powder",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:121,name:"Smoked paprika",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:122,name:"Cayenne pepper",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:123,name:"Ground ginger",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:124,name:"Garlic powder",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:125,name:"Onion powder",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:126,name:"Chia seeds",shop:"Migros",price:null,category:"Pantry Staples",stock:"out"},
+  {id:127,name:"Cinnamon",shop:"Migros",price:null,category:"Spices",stock:"out"},
+  {id:128,name:"Plain flour",shop:"Lidl",price:null,category:"Pantry Staples",stock:"out"},
+  {id:129,name:"Banana",shop:"Migros",price:null,category:"Fresh Fruit",stock:"out"},
+  {id:130,name:"Chilli flakes",shop:"Migros",price:null,category:"Spices",stock:"out"},
+];
+
+const ing = {}; INGREDIENTS.forEach(i => ing[i.id] = i);
+function ingByName(name) { return INGREDIENTS.find(i => i.name.toLowerCase() === name.toLowerCase()); }
+
+const RECIPES = [
+  {
+    id: 1, name: "Peanut butter & Banana Overnight Oats", category: "Breakfast",
+    portions: 2, timing: "Night before", stub: false,
+    ingredients: [
+      {name:"Peanut butter", ingId:95, qty:"2 Tbsp", prep:""},
+      {name:"Banana", ingId:129, qty:"1", prep:"Mashed"},
+      {name:"Oats", ingId:null, qty:"120g", prep:""},
+      {name:"Agave", ingId:102, qty:"2 Tbsp", prep:""},
+      {name:"Cinnamon", ingId:127, qty:"1 tsp", prep:""},
+      {name:"Oat milk", ingId:47, qty:"300ml", prep:""},
+      {name:"Chia seeds", ingId:126, qty:"2 tsp", prep:""},
+    ],
+    method: ["Mix together all ingredients in a bowl","Divide into two jars","Leave overnight in fridge"]
+  },
+  {
+    id: 2, name: "Cereal", category: "Breakfast",
+    portions: 1, timing: "Morning", stub: false,
+    ingredients: [
+      {name:"Cereal", ingId:114, qty:"45g", prep:""},
+      {name:"Oat milk", ingId:47, qty:"100ml", prep:""},
+    ],
+    method: ["Place cereal in bowl, cover with milk"]
+  },
+  {
+    id: 3, name: "Scrambled Eggs on Toast", category: "Breakfast",
+    portions: 2, timing: "Morning", stub: false,
+    ingredients: [
+      {name:"Eggs", ingId:35, qty:"4", prep:"Beaten in a bowl"},
+      {name:"Bread", ingId:36, qty:"4 slices", prep:"Toast"},
+      {name:"Margarine", ingId:50, qty:"", prep:""},
+      {name:"Salt", ingId:112, qty:"", prep:""},
+      {name:"Pepper", ingId:113, qty:"", prep:""},
+      {name:"Sriracha", ingId:53, qty:"", prep:""},
+      {name:"Butter", ingId:49, qty:"2 knobs", prep:""},
+      {name:"Soy yoghurt", ingId:51, qty:"1 spoonful", prep:""},
+    ],
+    method: ["Melt butter in saucepan","Pour in beaten eggs and stir constantly","Toast bread and butter them","Add knob of butter and yoghurt to eggs when reached desired consistency","Season the eggs","Pour over the toast"]
+  },
+  {
+    id: 4, name: "Avocado on Toast", category: "Breakfast",
+    portions: 2, timing: "Morning", stub: false,
+    ingredients: [
+      {name:"Bread", ingId:36, qty:"4 slices", prep:"Toast"},
+      {name:"Avocado", ingId:106, qty:"1", prep:"Smashed"},
+      {name:"Margarine", ingId:50, qty:"", prep:""},
+      {name:"Salt", ingId:112, qty:"", prep:""},
+      {name:"Pepper", ingId:113, qty:"", prep:""},
+      {name:"Chilli flakes", ingId:130, qty:"½ tsp", prep:""},
+    ],
+    method: ["Toast bread","Smash avocado in a bowl and season","Butter toast","Spread avocado mixture"]
+  },
+  {
+    id: 5, name: "Pancakes", category: "Breakfast",
+    portions: 14, timing: "Weekend morning", stub: false,
+    ingredients: [
+      {name:"Plain flour", ingId:128, qty:"110g", prep:""},
+      {name:"Salt", ingId:112, qty:"pinch", prep:""},
+      {name:"Eggs", ingId:35, qty:"2", prep:""},
+      {name:"Oat milk", ingId:47, qty:"200ml", prep:""},
+      {name:"Water", ingId:null, qty:"75ml", prep:""},
+      {name:"Butter", ingId:49, qty:"50g", prep:""},
+      {name:"Sugar", ingId:2, qty:"to serve", prep:""},
+      {name:"Lemon juice", ingId:80, qty:"to serve", prep:""},
+    ],
+    method: ["Sift flour and salt into large mixing bowl","In separate container mix milk and water together","Make a well in the centre and break eggs into it","Whisk eggs into flour mixture, as mixture thickens gradually add the milk water mixture","Whisk together until consistency of thin cream","Melt butter in pan","Make the pancakes"]
+  },
+  {id:6, name:"Buddha Bowl", category:"Lunch", portions:2, timing:"", stub:true, ingredients:[], method:[]},
+  {id:7, name:"Pittas", category:"Lunch", portions:2, timing:"", stub:true, ingredients:[], method:[]},
+  {id:8, name:"Mexican Bean Salad", category:"Lunch", portions:2, timing:"", stub:true, ingredients:[], method:[]},
+  {id:9, name:"Soba Noodle Salad", category:"Lunch", portions:2, timing:"", stub:true, ingredients:[], method:[]},
+  {id:10, name:"Pasta Salad", category:"Lunch", portions:2, timing:"", stub:true, ingredients:[], method:[]},
+  {id:11, name:"Tomato, Canteloupe, Burrata Salad", category:"Lunch", portions:2, timing:"", stub:true, ingredients:[], method:[]},
+  {id:12, name:"Lasagne", category:"Dinner", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:13, name:"Shepherds Pie", category:"Dinner", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:14, name:"Pasta Bake", category:"Dinner", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:15, name:"Chilli", category:"Dinner", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:16, name:"Indian Daal", category:"Dinner", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:17, name:"Coconut Curry", category:"Dinner", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:18, name:"Chicken & Leek Pot Pies", category:"Dinner", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:19, name:"Dan Dan Noodles", category:"Dinner", portions:2, timing:"", stub:true, ingredients:[], method:[]},
+  {id:20, name:"Mushroom Stroganoff", category:"Dinner", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:21, name:"Tuscan Bean Stew", category:"Dinner", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:22, name:"Goulash", category:"Dinner", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:23, name:"Spaghetti Bolognese", category:"Dinner", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:24, name:"Black Bean Tacos", category:"Dinner", portions:2, timing:"", stub:true, ingredients:[], method:[]},
+  {id:25, name:"Marinated Tofu Steaks", category:"Dinner", portions:2, timing:"", stub:true, ingredients:[], method:[]},
+  {id:26, name:"Spring Rolls", category:"Dinner", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:27, name:"Biryani", category:"Dinner", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:28, name:"Hummus", category:"Sauces & Dips", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:29, name:"Mushroom Pâté", category:"Sauces & Dips", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:30, name:"Vuna", category:"Sauces & Dips", portions:4, timing:"", stub:true, ingredients:[], method:[]},
+  {id:31, name:"Peanut Butter Protein Balls", category:"Snacks", portions:12, timing:"", stub:true, ingredients:[], method:[]},
+];
+
+const recipeMap = {}; RECIPES.forEach(r => recipeMap[r.id] = r);
+
+const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const MEALS = ["breakfast","lunch","dinner"];
+const MEAL_LABELS = {breakfast:"Breakfast",lunch:"Lunch",dinner:"Dinner"};
+
+// ── Persistence helpers ──
+function saveState() {
+  try {
+    localStorage.setItem('mp_pantry', JSON.stringify(pantryState));
+    localStorage.setItem('mp_weekplan', JSON.stringify(weekPlan));
+  } catch(e) {}
+}
+function loadState() {
+  try {
+    const p = localStorage.getItem('mp_pantry');
+    const w = localStorage.getItem('mp_weekplan');
+    if (p) pantryState = JSON.parse(p);
+    if (w) weekPlan = JSON.parse(w);
+  } catch(e) {}
+}
+
+// State
+let pantryState = {};
+INGREDIENTS.forEach(i => pantryState[i.id] = i.stock || "out");
+
+let weekPlan = {};
+DAYS.forEach((d,di) => MEALS.forEach(m => weekPlan[`${di}-${m}`] = null));
+
+loadState();
+
+let openRecipeId = null;
+let modalTarget = null;
+
+// ══════════════════════════════════════════════════════════
+// VIEWS
+// ══════════════════════════════════════════════════════════
+function showView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  event.target.classList.add('active');
+  if (v === 'pantry') renderPantry();
+  if (v === 'recipes') renderRecipes();
+  if (v === 'planner') renderPlanner();
+  if (v === 'shopping') renderShopping();
+}
+
+// ══════════════════════════════════════════════════════════
+// PANTRY
+// ══════════════════════════════════════════════════════════
+function initPantry() {
+  const cats = [...new Set(INGREDIENTS.map(i => i.category))].sort();
+  const sel = document.getElementById('pantry-cat');
+  cats.forEach(c => { const o = document.createElement('option'); o.value=c; o.textContent=c; sel.appendChild(o); });
+}
+
+function renderPantry() {
+  const search = document.getElementById('pantry-search').value.toLowerCase();
+  const cat = document.getElementById('pantry-cat').value;
+  const stockF = document.getElementById('pantry-stock-filter').value;
+  const tbody = document.getElementById('pantry-tbody');
+  let rows = INGREDIENTS.filter(i => {
+    if (search && !i.name.toLowerCase().includes(search)) return false;
+    if (cat && i.category !== cat) return false;
+    if (stockF && pantryState[i.id] !== stockF) return false;
+    return true;
+  });
+  tbody.innerHTML = rows.map(i => {
+    const s = pantryState[i.id];
+    const sClass = s==='full'?'stock-full':s==='low'?'stock-low':'stock-out';
+    const sLabel = s==='full'?'Full':s==='low'?'Low':'Out of stock';
+    const price = i.price ? `CHF ${i.price.toFixed(2)}` : '<span style="color:var(--ink-faint)">—</span>';
+    return `<tr>
+      <td style="font-weight:400">${i.name}</td>
+      <td><span class="badge badge-slate">${i.category}</span></td>
+      <td><span class="shop-tag">${i.shop}</span></td>
+      <td style="font-size:0.8rem">${price}</td>
+      <td>
+        <select class="stock-select ${sClass}" onchange="setStock(${i.id},this.value)">
+          <option value="full"${s==='full'?' selected':''}>Full</option>
+          <option value="low"${s==='low'?' selected':''}>Low</option>
+          <option value="out"${s==='out'?' selected':''}>Out of stock</option>
+        </select>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function setStock(id, val) {
+  pantryState[id] = val;
+  const sel = event.target;
+  sel.className = 'stock-select ' + (val==='full'?'stock-full':val==='low'?'stock-low':'stock-out');
+  saveState();
+}
+
+// ══════════════════════════════════════════════════════════
+// RECIPES
+// ══════════════════════════════════════════════════════════
+function renderRecipes() {
+  const search = document.getElementById('recipe-search').value.toLowerCase();
+  const cat = document.getElementById('recipe-cat-filter').value;
+  const grid = document.getElementById('recipe-grid');
+  const filtered = RECIPES.filter(r => {
+    if (search && !r.name.toLowerCase().includes(search)) return false;
+    if (cat && r.category !== cat) return false;
+    return true;
+  });
+  if (!filtered.length) { grid.innerHTML = '<div class="empty-state"><p>No recipes found.</p></div>'; return; }
+
+  const cats = [...new Set(filtered.map(r => r.category))];
+  grid.innerHTML = cats.map(c => {
+    const recs = filtered.filter(r => r.category === c);
+    return `<div style="grid-column:1/-1"><div style="font-size:0.72rem;font-weight:500;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-muted);margin-bottom:0.6rem;margin-top:0.5rem;">${c}</div></div>`
+      + recs.map(r => `
+      <div class="recipe-card${r.stub?' stub':''}" onclick="openRecipe(${r.id})">
+        <div class="recipe-card-name">${r.name}</div>
+        <div class="recipe-card-meta">
+          <span class="badge badge-sage">${r.category}</span>
+          ${r.timing?`<span>${r.timing}</span>`:''}
+        </div>
+        <div class="recipe-card-footer">
+          <span style="font-size:0.75rem;color:var(--ink-muted)">${r.portions} portion${r.portions!==1?'s':''}</span>
+          ${r.stub?'<span class="stub-notice">recipe to fill in</span>':'<span style="font-size:0.75rem;color:var(--sage)">✓ ready</span>'}
+        </div>
+      </div>`).join('');
+  }).join('');
+}
+
+function openRecipe(id) {
+  openRecipeId = id;
+  const r = recipeMap[id];
+  const overlay = document.getElementById('detail-overlay');
+  const content = document.getElementById('panel-content');
+
+  let ingRows = '';
+  if (r.ingredients.length) {
+    ingRows = `<table class="ing-table">
+      <thead><tr><th>Ingredient</th><th>Quantity</th><th>Prep</th></tr></thead>
+      <tbody>${r.ingredients.map(i => {
+        const linked = i.ingId ? INGREDIENTS.find(x=>x.id===i.ingId) : null;
+        const stockBadge = linked ? ` <span style="font-size:0.68rem;color:${pantryState[linked.id]==='full'?'var(--sage)':pantryState[linked.id]==='low'?'var(--amber)':'var(--coral)'}">● ${pantryState[linked.id]}</span>` : '';
+        return `<tr><td>${i.name}${stockBadge}</td><td style="color:var(--ink-muted)">${i.qty||'—'}</td><td style="color:var(--ink-muted)">${i.prep||'—'}</td></tr>`;
+      }).join('')}</tbody>
+    </table>`;
+  } else {
+    ingRows = `<p style="font-size:0.82rem;color:var(--ink-muted);font-style:italic;margin-bottom:1rem;">Ingredients not yet added for this recipe.</p>`;
+  }
+
+  let methodHtml = '';
+  if (r.method.length) {
+    methodHtml = `<div class="panel-section-label">Method</div>
+    <ol class="method-list">${r.method.map(s=>`<li>${s}</li>`).join('')}</ol>`;
+  }
+
+  content.innerHTML = `
+    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+      <span class="badge badge-sage">${r.category}</span>
+      ${r.timing?`<span class="badge badge-slate">${r.timing}</span>`:''}
+      <span class="badge badge-amber">${r.portions} portions</span>
+    </div>
+    <div class="panel-recipe-title">${r.name}</div>
+    <hr class="section-divider" style="margin-top:0.75rem">
+    <div class="panel-section-label">Ingredients</div>
+    ${ingRows}
+    ${methodHtml}
+    <div class="add-to-planner-row">
+      <div style="font-size:0.82rem;font-weight:500;color:var(--ink)">Add to weekly plan</div>
+      <div class="add-selects">
+        <select id="panel-day">
+          ${DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}
+        </select>
+        <select id="panel-meal">
+          ${MEALS.map(m=>`<option value="${m}">${MEAL_LABELS[m]}</option>`).join('')}
+        </select>
+      </div>
+      <div style="display:flex;gap:0.5rem;align-items:center;">
+        <label style="font-size:0.8rem;color:var(--ink-muted)">Portions:</label>
+        <input type="number" id="panel-portions" min="1" max="20" value="${r.portions}" style="width:60px;font-family:'DM Sans',sans-serif;font-size:0.8rem;padding:3px 6px;border:1px solid var(--border-strong);border-radius:4px;">
+      </div>
+      <button class="btn btn-sage btn-sm" onclick="addFromPanel()">Add to plan</button>
+    </div>
+  `;
+  overlay.classList.add('open');
+}
+
+function addFromPanel() {
+  const day = document.getElementById('panel-day').value;
+  const meal = document.getElementById('panel-meal').value;
+  const portions = parseInt(document.getElementById('panel-portions').value)||2;
+  const key = `${day}-${meal}`;
+  weekPlan[key] = {recipeId: openRecipeId, portions};
+  closePanelDirect();
+  saveState();
+  showToast(`Added to ${DAYS[day]} ${MEAL_LABELS[meal]}`);
+}
+
+function closePanel(e) {
+  if (e.target === document.getElementById('detail-overlay')) closePanelDirect();
+}
+function closePanelDirect() {
+  document.getElementById('detail-overlay').classList.remove('open');
+}
+
+// ══════════════════════════════════════════════════════════
+// PLANNER
+// ══════════════════════════════════════════════════════════
+function renderPlanner() {
+  const grid = document.getElementById('planner-grid');
+  let html = `<div></div>${DAYS.map(d=>`<div class="planner-day-header">${d.slice(0,3)}</div>`).join('')}`;
+  MEALS.forEach(meal => {
+    html += `<div class="planner-meal-label">${MEAL_LABELS[meal]}</div>`;
+    DAYS.forEach((d,di) => {
+      const key = `${di}-${meal}`;
+      const entry = weekPlan[key];
+      if (entry) {
+        const r = recipeMap[entry.recipeId];
+        html += `<div class="planner-cell">
+          <button class="planner-cell-remove" onclick="removeFromPlan('${key}')">✕</button>
+          <div class="planner-cell-recipe">${r.name}</div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <span class="planner-cell-portions">portions:</span>
+            <input class="portions-input" type="number" min="1" max="20" value="${entry.portions}" onchange="updatePortions('${key}',this.value)">
+          </div>
+        </div>`;
+      } else {
+        html += `<div class="planner-cell">
+          <button class="planner-cell-add" onclick="openAddModal('${key}')">+ add</button>
+        </div>`;
+      }
+    });
+  });
+  grid.innerHTML = html;
+}
+
+function openAddModal(key) {
+  modalTarget = key;
+  const [di, meal] = key.split('-');
+  document.getElementById('modal-day').value = di;
+  document.getElementById('modal-meal').value = meal;
+  document.getElementById('modal-portions').value = 2;
+  const sel = document.getElementById('modal-recipe-name');
+  sel.textContent = 'Add recipe';
+
+  // Build recipe select inside modal
+  const existing = document.getElementById('modal-recipe-sel');
+  if (existing) existing.remove();
+  const recSel = document.createElement('select');
+  recSel.id = 'modal-recipe-sel';
+  recSel.style.cssText = 'width:100%;font-family:"DM Sans",sans-serif;font-size:0.875rem;padding:0.5rem 0.75rem;border:1px solid var(--border-strong);border-radius:6px;background:var(--warm-white);color:var(--ink);margin-top:0.6rem;';
+  const cats2 = [...new Set(RECIPES.map(r=>r.category))];
+  cats2.forEach(c => {
+    const og = document.createElement('optgroup'); og.label = c;
+    RECIPES.filter(r=>r.category===c).forEach(r => {
+      const o = document.createElement('option'); o.value = r.id; o.textContent = r.name + (r.stub?' *':''); og.appendChild(o);
+    });
+    recSel.appendChild(og);
+  });
+  document.querySelector('.modal-box').insertBefore(recSel, document.querySelector('.modal-actions'));
+  document.getElementById('add-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('add-modal').classList.remove('open');
+  const existing = document.getElementById('modal-recipe-sel');
+  if (existing) existing.remove();
+}
+
+function confirmAddToPlanner() {
+  const recSel = document.getElementById('modal-recipe-sel');
+  if (!recSel) return;
+  const recipeId = parseInt(recSel.value);
+  const key = modalTarget;
+  const portions = parseInt(document.getElementById('modal-portions').value)||2;
+  weekPlan[key] = {recipeId, portions};
+  closeModal();
+  renderPlanner();
+  saveState();
+  const [di,meal] = key.split('-');
+  showToast(`Added to ${DAYS[di]} ${MEAL_LABELS[meal]}`);
+}
+
+function removeFromPlan(key) {
+  weekPlan[key] = null;
+  renderPlanner();
+  saveState();
+}
+
+function updatePortions(key, val) {
+  if (weekPlan[key]) { weekPlan[key].portions = parseInt(val)||1; saveState(); }
+}
+
+function clearPlanner() {
+  if (!confirm('Clear the entire week?')) return;
+  DAYS.forEach((d,di) => MEALS.forEach(m => weekPlan[`${di}-${m}`] = null));
+  renderPlanner();
+  saveState();
+}
+
+function goToShopping() {
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab')[3].classList.add('active');
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-shopping').classList.add('active');
+  renderShopping();
+}
+
+// ══════════════════════════════════════════════════════════
+// SHOPPING LIST
+// ══════════════════════════════════════════════════════════
+function renderShopping() {
+  const hideInstock = document.getElementById('hide-instock').checked;
+  const includeLow = document.getElementById('hide-low').checked;
+  const content = document.getElementById('shopping-content');
+
+  // Collect all planned recipes
+  const planned = Object.values(weekPlan).filter(Boolean);
+  if (!planned.length) {
+    content.innerHTML = '<div class="no-plan-msg">No meals planned yet. Go to <strong>Weekly Plan</strong> to add some meals.</div>';
+    return;
+  }
+
+  // Aggregate ingredients
+  const needed = {}; // ingId or name -> {name, ingId, qty_str, shop, price, stock, recipes}
+  planned.forEach(entry => {
+    const r = recipeMap[entry.recipeId];
+    if (!r || r.stub) return;
+    r.ingredients.forEach(i => {
+      const key = i.ingId ? `id-${i.ingId}` : `name-${i.name.toLowerCase()}`;
+      if (!needed[key]) {
+        const linked = i.ingId ? INGREDIENTS.find(x=>x.id===i.ingId) : null;
+        needed[key] = {
+          name: i.name,
+          ingId: i.ingId,
+          qtys: [],
+          shop: linked ? linked.shop : 'Migros',
+          price: linked ? linked.price : null,
+          stock: i.ingId ? pantryState[i.ingId] : 'out',
+          recipes: []
+        };
+      }
+      if (i.qty) needed[key].qtys.push(i.qty);
+      needed[key].recipes.push(r.name);
+    });
+  });
+
+  let items = Object.values(needed);
+
+  // Filter based on options
+  items = items.filter(i => {
+    if (hideInstock && i.stock === 'full') return false;
+    if (!includeLow && i.stock === 'low') return false; // by default show low
+    return true;
+  });
+
+  if (!items.length) {
+    content.innerHTML = '<div class="no-plan-msg">All ingredients are in stock! Nothing to buy.</div>';
+    return;
+  }
+
+  // Group by shop
+  const byShop = {};
+  items.forEach(i => {
+    if (!byShop[i.shop]) byShop[i.shop] = [];
+    byShop[i.shop].push(i);
+  });
+
+  // Sort shops
+  const shopOrder = ['Bakery','Lidl','Coop','Migros','Thai Haus'];
+  const shops = Object.keys(byShop).sort((a,b) => {
+    const ai = shopOrder.indexOf(a); const bi = shopOrder.indexOf(b);
+    return (ai===-1?99:ai) - (bi===-1?99:bi);
+  });
+
+  // Summary cards
+  const summaryHtml = `<div class="shop-summary">
+    <div class="shop-summary-card">
+      <div class="shop-summary-name">Total items</div>
+      <div class="shop-summary-count">${items.length}</div>
+    </div>
+    <div class="shop-summary-card">
+      <div class="shop-summary-name">Shops</div>
+      <div class="shop-summary-count">${shops.length}</div>
+    </div>
+    <div class="shop-summary-card">
+      <div class="shop-summary-name">Missing prices</div>
+      <div class="shop-summary-count" style="color:var(--amber)">${items.filter(i=>!i.price).length}</div>
+    </div>
+  </div>`;
+
+  const shopsHtml = shops.map(shop => {
+    const shopItems = byShop[shop];
+    const priced = shopItems.filter(i=>i.price);
+    const total = priced.reduce((s,i)=>s+i.price,0);
+    return `<div class="shop-block">
+      <div class="shop-block-header">
+        <div class="shop-block-name">${shop}</div>
+        <div class="shop-block-total">${priced.length} of ${shopItems.length} priced${total>0?` · est. CHF ${total.toFixed(2)}`:''}</div>
+      </div>
+      ${shopItems.map(i => {
+        const qtyStr = i.qtys.length ? i.qtys.join(' + ') : '';
+        const priceStr = i.price ? `CHF ${i.price.toFixed(2)}` : '<span style="color:var(--ink-faint)">no price</span>';
+        const stockCol = i.stock==='low'?'var(--amber)':i.stock==='full'?'var(--sage)':'var(--ink-faint)';
+        const stockLabel = i.stock==='low'?'low stock':i.stock==='full'?'in stock':'';
+        return `<div class="shop-item">
+          <div>
+            <div class="shop-item-name">${i.name}</div>
+            <div style="font-size:0.72rem;color:var(--ink-muted)">${i.recipes.slice(0,2).join(', ')}${i.recipes.length>2?` +${i.recipes.length-2} more`:''}</div>
+          </div>
+          <div class="shop-item-qty">
+            ${qtyStr}
+            ${stockLabel?`<br><span style="color:${stockCol}">${stockLabel}</span>`:''}
+          </div>
+          <div class="shop-item-price">${priceStr}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+
+  content.innerHTML = summaryHtml + shopsHtml;
+
+  if (items.some(i=>!i.price)) {
+    content.innerHTML += `<p style="font-size:0.78rem;color:var(--ink-muted);margin-top:0.5rem;">* Add prices to your ingredient masterlist to get accurate totals per shop.</p>`;
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+initPantry();
+renderPantry();
+</script>
+</body>
+</html>
